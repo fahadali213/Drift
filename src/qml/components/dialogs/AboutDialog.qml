@@ -32,7 +32,7 @@ ThemedDialog {
                 anchors.verticalCenter: parent.verticalCenter
 
                 ThemedLabel {
-                    text: qsTr("Drift")
+                    text: qsTr("Eizora Studio")
                     size: "xl"
                     font.weight: Font.DemiBold
                 }
