@@ -46,17 +46,6 @@ Item {
             anchors.rightMargin: SafeArea.margins.right
             height: Theme.androidTopBarHeight
 
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: Theme.androidPagePadding
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Drift"
-                color: Theme.c.androidHomeWordmark.foreground
-                font.family: Theme.fontFamily
-                font.pixelSize: 22
-                font.weight: Font.Bold
-            }
-
             Row {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.spacingSm
@@ -130,6 +119,7 @@ Item {
             onQuickActionRequested: (actionId) => root.quickActionRequested(actionId)
             onOpenRecentRequested: (path) => root.openRecentRequested(path)
             onSeeAllRequested: root.currentTab = 1
+            onOpenProjectRequested: root.openProjectRequested()
         }
 
         AndroidProjectsPage {
