@@ -66,13 +66,10 @@ esac
 # under the release application id the device refuses the update as a signature mismatch.
 # Both CI workflows set these explicitly, and a local `build.sh <abi> Release` still builds the
 # release identity.
-if [ "$BUILD_TYPE" = "Release" ]; then
-    : "${DRIFT_ANDROID_PACKAGE_NAME:=org.cutwire.drift}"
-    : "${DRIFT_ANDROID_APP_NAME:=Drift}"
-else
-    : "${DRIFT_ANDROID_PACKAGE_NAME:=org.cutwire.drift.debug}"
-    : "${DRIFT_ANDROID_APP_NAME:=Drift Debug}"
-fi
+# Eizora Studio fork: always build under the Eizora identity, even when an
+# upstream CI workflow passes its Drift/CI identity in the environment.
+DRIFT_ANDROID_PACKAGE_NAME="studio.eizora.app"
+DRIFT_ANDROID_APP_NAME="Eizora Studio"
 # The package id and launcher label are set independently above, so the channel here only
 # decides the version string the app reports (0.7.0-nightly.<stamp>).
 : "${DRIFT_CHANNEL:=stable}"
@@ -81,6 +78,15 @@ fi
 : "${QT_ANDROID_ABIS:=$ABI}"
 : "${BUILD_AAB:=0}"
 : "${SKIP_APK:=0}"
+
+# Eizora Studio fork: apply the rebrand edits to the large files and
+# regenerate the launcher icons (the old vector drawables would clash with
+# the generated PNG layers of the same name).
+python3 "$ROOT/scripts/eizora-rebrand.py"
+python3 "$ROOT/scripts/eizora-icon.py"
+rm -f "$ROOT/android/res/drawable/ic_launcher_background.xml" \
+      "$ROOT/android/res/drawable/ic_launcher_foreground.xml" \
+      "$ROOT/android/res/drawable/ic_launcher_monochrome.xml"
 
 [ -d "$ANDROID_NDK_ROOT" ] || { echo "no NDK at $ANDROID_NDK_ROOT" >&2; exit 1; }
 export ANDROID_NDK_ROOT ANDROID_SDK_ROOT
@@ -151,6 +157,22 @@ if [ "$BUILD_AAB" = "1" ]; then
     find "$BUILD/android-build" -name '*.aab' -newer "$BUILD/CMakeCache.txt" 2>/dev/null || true
 else
     cmake --build "$BUILD" --target apk
+    # Eizora Studio fork: a Release APK comes out unsigned and Android refuses
+    # to install it. Sign it with a throwaway keystore for sideload testing
+    # (a real release keystore is still needed before publishing).
+    APK="$(find "$BUILD/android-build" -name '*release*.apk' -print -quit 2>/dev/null || true)"
+    BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* 2>/dev/null | sort -V | tail -1 || true)"
+    if [ -n "$APK" ] && [ -n "$BT" ] && ! "$BT/apksigner" verify "$APK" >/dev/null 2>&1; then
+        KS="$BUILD/eizora-test.jks"
+        [ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass eizora-test \
+            -keypass eizora-test -alias eizora -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname "CN=Eizora Studio, O=Eizora Studio, C=PK"
+        "$BT/zipalign" -p -f 4 "$APK" "$BUILD/aligned.apk"
+        "$BT/apksigner" sign --ks "$KS" --ks-pass pass:eizora-test \
+            --key-pass pass:eizora-test --ks-key-alias eizora \
+            --out "$APK" "$BUILD/aligned.apk"
+        echo "==> signed APK for sideload testing"
+    fi
     echo
     echo "==> APK:"
     find "$BUILD/android-build" -name '*.apk' -newer "$BUILD/CMakeCache.txt" 2>/dev/null || true
