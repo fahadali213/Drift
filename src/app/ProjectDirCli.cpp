@@ -49,8 +49,8 @@ int runLint(int argc, char *argv[])
         return 2;
     }
     QCoreApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("CutWire Drift"));
-    QCoreApplication::setOrganizationName(QStringLiteral("CutWire Drift"));
+    QCoreApplication::setApplicationName(QStringLiteral("Eizora Studio"));
+    QCoreApplication::setOrganizationName(QStringLiteral("Eizora Studio"));
     if (!isProjectFolder(folder)) {
         print(stderr, QStringLiteral("%1: not a project folder (no project.json)\n").arg(folder));
         return 2;
@@ -78,8 +78,8 @@ bool handleProjectDirCli(int argc, char *argv[], int *exitCode)
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--lsp") == 0) {
             QCoreApplication app(argc, argv);
-            QCoreApplication::setApplicationName(QStringLiteral("CutWire Drift"));
-            QCoreApplication::setOrganizationName(QStringLiteral("CutWire Drift"));
+            QCoreApplication::setApplicationName(QStringLiteral("Eizora Studio"));
+            QCoreApplication::setOrganizationName(QStringLiteral("Eizora Studio"));
             reloadEffectCatalog();
             *exitCode = runLspStdio(engineLintContext());
             return true;
