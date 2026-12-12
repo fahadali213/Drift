@@ -9,7 +9,7 @@ SettingsPage {
     title: qsTr("About")
 
     SettingsRow {
-        title: qsTr("Drift")
+        title: qsTr("Eizora Studio")
         searchId: "about-version"
         description: qsTr("Version %1").arg(Updates.currentVersion)
         query: page.query
